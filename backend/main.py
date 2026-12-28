@@ -1,5 +1,6 @@
 import json
 from fastapi import FastAPI
+from fastapi import HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from model_builder import build_model
 from train import train_model
@@ -40,12 +41,50 @@ def receive_architecture(data: dict):
     }
 
 @app.post("/train")
-def train():
+def train(data: dict):
 
-    model = SimpleCNN()
+    try:
+        if data.get("dataset") != "MNIST":
+            raise HTTPException(
+                status_code=400,
+                detail="Only MNIST is currently supported."
+            )
 
-    results = train_model(
-        model
-    )
+        if not data.get("layers"):
+            raise HTTPException(
+                status_code=400,
+                detail="Please add layers before training."
+            )
 
-    return results
+        model = build_model(data)
+
+        import torch
+
+        model.eval()
+
+        with torch.no_grad():
+            dummy_input = torch.zeros(1, 1, 28, 28)
+            output = model(dummy_input)
+
+        if output.shape != (1, 10):
+            raise HTTPException(
+                status_code=400,
+                detail=f"Expected output shape (1, 10), got {tuple(output.shape)}."
+            )
+
+        results = train_model(model)
+
+        return {
+            "status": "completed",
+            "model": str(model),
+            "results": results
+        }
+
+    except HTTPException:
+        raise
+
+    except (RuntimeError, ValueError, KeyError, TypeError) as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )

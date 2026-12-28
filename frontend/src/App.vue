@@ -60,33 +60,30 @@ async function sendArchitecture() {
 }
 
 async function trainModel() {
-
   try {
-
     trainingResults.value = "Training...";
 
-    const response =
-      await axios.post(
-        "http://127.0.0.1:8000/train"
-      );
+    const response = await axios.post(
+      "http://127.0.0.1:8000/train",
+      {
+        dataset: "MNIST",
+        layers: layers.value
+      }
+    );
 
-    console.log(response.data);
+    trainingResults.value = JSON.stringify(
+      response.data,
+      null,
+      2
+    );
 
-    trainingResults.value =
-      JSON.stringify(
-        response.data,
-        null,
-        2
-      );
-
-  }
-  catch(error){
-
+  } catch (error) {
     console.error(error);
 
     trainingResults.value =
-      "Training failed";
-
+      error.response?.data?.detail
+        ? JSON.stringify(error.response.data.detail, null, 2)
+        : "Training failed";
   }
 }
 

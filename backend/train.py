@@ -12,7 +12,7 @@ def train_model(model):
         else "cpu"
     )
 
-    model.to(device)
+    model = model.to(device)
 
     transform = transforms.ToTensor()
 
@@ -38,32 +38,36 @@ def train_model(model):
 
     model.train()
 
-    running_loss = 0
+    running_loss = 0.0
+    correct = 0
+    total = 0
 
     for images, labels in train_loader:
 
         images = images.to(device)
         labels = labels.to(device)
 
+        optimizer.zero_grad()
+
         outputs = model(images)
 
-        loss = criterion(
-            outputs,
-            labels
-        )
-
-        optimizer.zero_grad()
+        loss = criterion(outputs, labels)
 
         loss.backward()
 
         optimizer.step()
 
-        running_loss += loss.item()
+        running_loss += loss.item() * images.size(0)
 
-        break
+        predictions = outputs.argmax(dim=1)
+
+        correct += (predictions == labels).sum().item()
+        total += labels.size(0)
 
     return {
-        "loss": running_loss
+        "loss": round(running_loss / total, 4),
+        "training_accuracy": round(100 * correct / total, 2),
+        "device": str(device)
     }
 
 class SimpleCNN(nn.Module):

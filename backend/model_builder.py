@@ -19,8 +19,10 @@ def build_model(config):
 
         elif layer["type"] == "MaxPool2D":
 
-            nn.MaxPool2d(
-                layer["kernel_size"]
+            layers.append(
+                nn.MaxPool2d(
+                    kernel_size=layer["kernel_size"]
+                )
             )
 
         elif layer["type"] == "Flatten":
