@@ -72,7 +72,15 @@ def train(data: dict):
                 detail=f"Expected output shape (1, 10), got {tuple(output.shape)}."
             )
 
-        results = train_model(model)
+        epochs = data.get("epochs", 3)
+
+        if type(epochs) is not int or not 1 <= epochs <= 10:
+            raise HTTPException(
+                status_code=400,
+                detail="Epochs must be an integer between 1 and 10."
+            )
+
+        results = train_model(model, epochs=epochs)
 
         return {
             "status": "completed",

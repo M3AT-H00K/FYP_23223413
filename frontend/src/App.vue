@@ -6,6 +6,7 @@ import axios from "axios";
 const layers = ref([]);
 const modelInfo = ref("");
 const trainingResults = ref("");
+const epochs = ref(3);
 
 function addConv2D() {
   layers.value.push({
@@ -67,7 +68,8 @@ async function trainModel() {
       "http://127.0.0.1:8000/train",
       {
         dataset: "MNIST",
-        layers: layers.value
+        layers: layers.value,
+        epochs: epochs.value
       }
     );
 
@@ -116,6 +118,16 @@ async function trainModel() {
       <button @click="sendArchitecture">
         Send Architecture
       </button>
+
+      <label for="epochs">Training Epochs:</label>
+
+      <input
+        id="epochs"
+        v-model.number="epochs"
+        type="number"
+        min="1"
+        max="10"
+      />
 
       <button @click="trainModel">
         Train Model

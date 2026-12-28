@@ -4,14 +4,9 @@ from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 
 
-def train_model(model):
+def train_model(model, epochs=3):
 
-    device = (
-        "cuda"
-        if torch.cuda.is_available()
-        else "cpu"
-    )
-
+    device = "cuda" if torch.cuda.is_available() else "cpu"
     model = model.to(device)
 
     transform = transforms.ToTensor()
@@ -23,10 +18,23 @@ def train_model(model):
         transform=transform
     )
 
+    test_dataset = datasets.MNIST(
+        root="./data",
+        train=False,
+        download=True,
+        transform=transform
+    )
+
     train_loader = DataLoader(
         train_dataset,
         batch_size=64,
         shuffle=True
+    )
+
+    test_loader = DataLoader(
+        test_dataset,
+        batch_size=64,
+        shuffle=False
     )
 
     criterion = nn.CrossEntropyLoss()
@@ -36,37 +44,79 @@ def train_model(model):
         lr=0.001
     )
 
-    model.train()
+    history = []
 
-    running_loss = 0.0
+    for epoch in range(epochs):
+
+        model.train()
+
+        running_loss = 0.0
+        correct = 0
+        total = 0
+
+        for images, labels in train_loader:
+
+            images = images.to(device)
+            labels = labels.to(device)
+
+            optimizer.zero_grad()
+
+            outputs = model(images)
+
+            loss = criterion(outputs, labels)
+
+            loss.backward()
+
+            optimizer.step()
+
+            running_loss += loss.item() * images.size(0)
+
+            predictions = outputs.argmax(dim=1)
+
+            correct += (predictions == labels).sum().item()
+            total += labels.size(0)
+
+        epoch_loss = running_loss / total
+        epoch_accuracy = 100 * correct / total
+
+        history.append({
+            "epoch": epoch + 1,
+            "loss": round(epoch_loss, 4),
+            "accuracy": round(epoch_accuracy, 2)
+        })
+
+        print(
+            f"Epoch {epoch + 1}/{epochs} | "
+            f"Loss: {epoch_loss:.4f} | "
+            f"Accuracy: {epoch_accuracy:.2f}%"
+        )
+
+    # Evaluate on unseen test data
+    model.eval()
+
     correct = 0
     total = 0
 
-    for images, labels in train_loader:
+    with torch.no_grad():
 
-        images = images.to(device)
-        labels = labels.to(device)
+        for images, labels in test_loader:
 
-        optimizer.zero_grad()
+            images = images.to(device)
+            labels = labels.to(device)
 
-        outputs = model(images)
+            outputs = model(images)
 
-        loss = criterion(outputs, labels)
+            predictions = outputs.argmax(dim=1)
 
-        loss.backward()
+            correct += (predictions == labels).sum().item()
+            total += labels.size(0)
 
-        optimizer.step()
-
-        running_loss += loss.item() * images.size(0)
-
-        predictions = outputs.argmax(dim=1)
-
-        correct += (predictions == labels).sum().item()
-        total += labels.size(0)
+    test_accuracy = 100 * correct / total
 
     return {
-        "loss": round(running_loss / total, 4),
-        "training_accuracy": round(100 * correct / total, 2),
+        "epochs": epochs,
+        "history": history,
+        "test_accuracy": round(test_accuracy, 2),
         "device": str(device)
     }
 
