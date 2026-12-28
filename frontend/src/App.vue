@@ -2,11 +2,35 @@
 
 import { ref } from "vue";
 import axios from "axios";
+import { computed } from "vue";
+import { Line } from "vue-chartjs";
+
+import {
+  Chart as ChartJS,
+  Title,
+  Tooltip,
+  Legend,
+  LineElement,
+  PointElement,
+  CategoryScale,
+  LinearScale
+} from "chart.js";
+
+ChartJS.register(
+  Title,
+  Tooltip,
+  Legend,
+  LineElement,
+  PointElement,
+  CategoryScale,
+  LinearScale
+);
 
 const layers = ref([]);
 const modelInfo = ref("");
 const trainingResults = ref("");
 const epochs = ref(3);
+const trainingData = ref(null);
 
 function addConv2D() {
   layers.value.push({
@@ -79,6 +103,8 @@ async function trainModel() {
       2
     );
 
+    trainingData.value = response.data.results;
+
   } catch (error) {
     console.error(error);
 
@@ -88,6 +114,40 @@ async function trainModel() {
         : "Training failed";
   }
 }
+
+const lossChartData = computed(() => ({
+  labels: trainingData.value?.history?.map(
+    item => `Epoch ${item.epoch}`
+  ) || [],
+
+  datasets: [
+    {
+      label: "Training Loss",
+      data: trainingData.value?.history?.map(
+        item => item.loss
+      ) || [],
+      borderColor: "#e74c3c",
+      tension: 0.2
+    }
+  ]
+}));
+
+const accuracyChartData = computed(() => ({
+  labels: trainingData.value?.history?.map(
+    item => `Epoch ${item.epoch}`
+  ) || [],
+
+  datasets: [
+    {
+      label: "Training Accuracy (%)",
+      data: trainingData.value?.history?.map(
+        item => item.accuracy
+      ) || [],
+      borderColor: "#3498db",
+      tension: 0.2
+    }
+  ]
+}));
 
 </script>
 
@@ -220,6 +280,30 @@ async function trainModel() {
       <pre>
       {{ trainingResults }}
       </pre>
+
+      <div v-if="trainingData">
+
+      <h3>Training Loss</h3>
+
+      <Line :data="lossChartData" />
+
+      <h3>Training Accuracy</h3>
+
+      <Line :data="accuracyChartData" />
+
+      <h3>Testing Results</h3>
+
+      <p>
+        Test Accuracy:
+        {{ trainingData.test_accuracy }}%
+      </p>
+
+      <p>
+        Training Device:
+        {{ trainingData.device }}
+      </p>
+
+    </div>
       <p>
         Layer Count:
         {{ layers.length }}
@@ -269,6 +353,24 @@ button{
 input{
   display:block;
   margin-bottom:8px;
+}
+
+.info-panel {
+  width: 25%;
+  border-left: 1px solid black;
+  padding: 20px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+.info-panel pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.info-panel canvas {
+  max-width: 100%;
 }
 
 </style>
