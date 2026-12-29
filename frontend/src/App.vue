@@ -30,6 +30,7 @@ const modelInfo = ref("");
 const trainingResults = ref("");
 const epochs = ref(3);
 const trainingData = ref(null);
+const selectedDataset = ref(null);
 
 watch(
   layers,
@@ -40,6 +41,14 @@ watch(
   },
   { deep: true }
 );
+
+function selectDataset(dataset) {
+  selectedDataset.value = dataset;
+
+  modelInfo.value = "";
+  trainingResults.value = "";
+  trainingData.value = null;
+}
 
 function addConv2D() {
   layers.value.push({
@@ -94,13 +103,17 @@ async function sendArchitecture() {
 }
 
 async function trainModel() {
+  if (!selectedDataset.value) {
+    trainingResults.value = "Please select a dataset before training.";
+    return;
+  }
   try {
     trainingResults.value = "Training...";
 
     const response = await axios.post(
       "http://127.0.0.1:8000/train",
       {
-        dataset: "MNIST",
+        dataset: selectedDataset.value,
         layers: layers.value,
         epochs: epochs.value
       }
@@ -209,6 +222,14 @@ function clearWorkspace() {
     <div class="left-panel">
 
       <h2>Blocks</h2>
+
+      <h3>Datasets</h3>
+
+      <button @click="selectDataset('MNIST')">
+        MNIST
+      </button>
+
+      <h3>CNN Layers</h3>
 
       <button @click="addConv2D">
         Add Conv2D
@@ -348,6 +369,13 @@ function clearWorkspace() {
     <div class="info-panel">
 
       <h2>Info</h2>
+
+      <h3>Selected Dataset</h3>
+
+      <p>
+        {{ selectedDataset || "No dataset selected" }}
+      </p>
+
       <h3>Generated Model</h3>
       <pre>{{ modelInfo }}</pre>
       <h3>
