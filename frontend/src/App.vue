@@ -1,8 +1,7 @@
 <script setup>
 
-import { ref } from "vue";
+import { ref, computed, watch } from "vue";
 import axios from "axios";
-import { computed } from "vue";
 import { Line } from "vue-chartjs";
 
 import {
@@ -31,6 +30,16 @@ const modelInfo = ref("");
 const trainingResults = ref("");
 const epochs = ref(3);
 const trainingData = ref(null);
+
+watch(
+  layers,
+  () => {
+    modelInfo.value = "";
+    trainingResults.value = "";
+    trainingData.value = null;
+  },
+  { deep: true }
+);
 
 function addConv2D() {
   layers.value.push({
