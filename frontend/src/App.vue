@@ -81,24 +81,26 @@ function addLinear() {
 }
 
 async function sendArchitecture() {
-
   try {
-
     const response = await axios.post(
       "http://127.0.0.1:8000/architecture",
       {
+        dataset: selectedDataset.value,
         layers: layers.value
       }
     );
 
     modelInfo.value = response.data.model;
 
-  } catch(error) {
+  } catch (error) {
+    console.error("Architecture request failed:", error);
 
-    console.error(error);
+    const message =
+      error.response?.data?.detail ||
+      error.message ||
+      "Failed to send architecture";
 
-    alert("Failed to send architecture");
-
+    alert(message);
   }
 }
 

@@ -2,6 +2,7 @@ import json
 from fastapi import FastAPI
 from fastapi import HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from validator import validate_architecture
 from model_builder import build_model
 from train import train_model
 from train import (
@@ -28,10 +29,17 @@ def root():
 @app.post("/architecture")
 def receive_architecture(data: dict):
 
+    valid, message = validate_architecture(data)
+
+    if not valid:
+        raise HTTPException(
+            status_code=400,
+            detail=message
+        )
+
     model = build_model(data)
 
-    print("\n=== GENERATED MODEL ===\n")
-
+    print("\n=== GENERATED MODEL ===")
     print(model)
 
     return {
@@ -55,6 +63,15 @@ def train(data: dict):
                 status_code=400,
                 detail="Please add layers before training."
             )
+
+        valid, message = validate_architecture(data)
+
+        if not valid:
+            raise HTTPException(
+                status_code=400,
+                detail=message
+            )
+
 
         model = build_model(data)
 
