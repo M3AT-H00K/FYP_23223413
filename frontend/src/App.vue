@@ -149,6 +149,48 @@ const accuracyChartData = computed(() => ({
   ]
 }));
 
+function deleteLayer(index) {
+  layers.value.splice(index, 1);
+
+  modelInfo.value = "";
+  trainingResults.value = "";
+  trainingData.value = null;
+}
+
+function moveLayerUp(index) {
+  if (index === 0) return;
+
+  const layer = layers.value[index];
+
+  layers.value.splice(index, 1);
+  layers.value.splice(index - 1, 0, layer);
+
+  modelInfo.value = "";
+  trainingResults.value = "";
+  trainingData.value = null;
+}
+
+function moveLayerDown(index) {
+  if (index === layers.value.length - 1) return;
+
+  const layer = layers.value[index];
+
+  layers.value.splice(index, 1);
+  layers.value.splice(index + 1, 0, layer);
+
+  modelInfo.value = "";
+  trainingResults.value = "";
+  trainingData.value = null;
+}
+
+function clearWorkspace() {
+  layers.value = [];
+
+  modelInfo.value = "";
+  trainingResults.value = "";
+  trainingData.value = null;
+}
+
 </script>
 
 <template>
@@ -193,6 +235,10 @@ const accuracyChartData = computed(() => ({
         Train Model
       </button>
 
+      <button @click="clearWorkspace">
+        Clear Workspace
+      </button>
+
     </div>
 
     <div class="workspace">
@@ -209,6 +255,28 @@ const accuracyChartData = computed(() => ({
           {{ index + 1 }}.
           {{ layer.type }}
         </h3>
+
+        <div class="layer-controls">
+
+          <button
+            @click="moveLayerUp(index)"
+            :disabled="index === 0"
+          >
+            ↑
+          </button>
+
+          <button
+            @click="moveLayerDown(index)"
+            :disabled="index === layers.length - 1"
+          >
+            ↓
+          </button>
+
+          <button @click="deleteLayer(index)">
+            Delete
+          </button>
+
+        </div>
 
         <div v-if="layer.type === 'Conv2D'">
 
@@ -371,6 +439,22 @@ input{
 
 .info-panel canvas {
   max-width: 100%;
+}
+
+.layer-controls {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.layer-controls button {
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.layer-controls button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 </style>
